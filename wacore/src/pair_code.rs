@@ -695,7 +695,7 @@ mod tests {
         let p = props(Some("Linux"), Some(wa::device_props::PlatformType::Chrome));
         assert_eq!(
             derive_companion_platform(&p),
-            (CompanionWebClientType::Chrome, "Chrome (Linux)".to_string())
+            (CompanionWebClientType::Chrome, "Linux".to_string())
         );
     }
 
@@ -705,7 +705,7 @@ mod tests {
         let (id, display) = derive_companion_platform(&p);
         assert_eq!(id, CompanionWebClientType::Firefox);
         assert_eq!(id.wire_byte(), b'3');
-        assert_eq!(display, "Firefox (Linux)");
+        assert_eq!(display, "Linux");
     }
 
     #[test]
@@ -714,7 +714,7 @@ mod tests {
         let (id, display) = derive_companion_platform(&p);
         assert_eq!(id, CompanionWebClientType::Edge);
         assert_eq!(id.wire_byte(), b'2');
-        assert_eq!(display, "Edge (Windows)");
+        assert_eq!(display, "Windows");
     }
 
     #[test]
@@ -724,16 +724,16 @@ mod tests {
             let (id, display) = derive_companion_platform(&props(Some("Android"), Some(pt)));
             assert_eq!(id, CompanionWebClientType::Chrome, "{pt:?}");
             assert_eq!(id.wire_byte(), b'1', "{pt:?}");
-            assert_eq!(display, "Chrome (Android)", "{pt:?}");
+            assert_eq!(display, "Android", "{pt:?}");
         }
     }
 
     #[test]
-    fn derive_ios_phone_falls_back_to_other_web_client_and_chrome() {
+    fn derive_ios_phone_falls_back_to_other_web_client() {
         let p = props(Some("iOS"), Some(wa::device_props::PlatformType::IosPhone));
         let (id, display) = derive_companion_platform(&p);
         assert_eq!(id, CompanionWebClientType::OtherWebClient);
-        assert_eq!(display, "Chrome (iOS)");
+        assert_eq!(display, "iOS");
     }
 
     #[test]
@@ -741,7 +741,7 @@ mod tests {
         let p = props(None, Some(wa::device_props::PlatformType::Chrome));
         assert_eq!(
             derive_companion_platform(&p),
-            (CompanionWebClientType::Chrome, "Chrome (Linux)".to_string())
+            (CompanionWebClientType::Chrome, "Linux".to_string())
         );
     }
 
@@ -750,29 +750,26 @@ mod tests {
         let p = props(Some("   "), Some(wa::device_props::PlatformType::Chrome));
         assert_eq!(
             derive_companion_platform(&p),
-            (CompanionWebClientType::Chrome, "Chrome (Linux)".to_string())
+            (CompanionWebClientType::Chrome, "Linux".to_string())
         );
     }
 
     #[test]
-    fn derive_unknown_proto_yields_other_web_client_id_and_chrome_display() {
+    fn derive_unknown_proto_yields_other_web_client_id() {
         let p = props(None, None);
         assert_eq!(
             derive_companion_platform(&p),
             (
                 CompanionWebClientType::OtherWebClient,
-                "Chrome (Linux)".to_string()
+                "Linux".to_string()
             )
         );
     }
 
     #[test]
-    fn derive_display_uses_known_label_for_every_proto_variant() {
+    fn derive_display_is_os_for_every_proto_variant() {
         use wa::device_props::PlatformType as P;
         const SERVER_ACCEPT_LIST: &[u8] = b"0123456789abcdefghijklm";
-        const KNOWN_LABELS: &[&str] = &[
-            "Chrome", "Edge", "Firefox", "IE", "Opera", "Safari", "Android",
-        ];
         for pt in [
             P::Unknown,
             P::Chrome,
@@ -807,15 +804,7 @@ mod tests {
                 "{pt:?} wire byte {:?} outside server accept list",
                 id.wire_byte() as char,
             );
-            let label = display.split(" (").next().unwrap();
-            assert!(
-                KNOWN_LABELS.contains(&label),
-                "{pt:?} produced display {display:?} with unexpected label {label:?}"
-            );
-            assert!(
-                display.ends_with(" (Linux)"),
-                "{pt:?} produced display {display:?} without parenthesised OS"
-            );
+            assert_eq!(display, "Linux", "{pt:?} produced display {display:?}");
         }
     }
 
@@ -1090,14 +1079,14 @@ mod tests {
     #[test]
     fn companion_hello_iq_chrome_linux_wire_parity() {
         // Guarantees the refactor didn't shift wire bytes for the legacy web case.
-        let iq = build_iq("1", "Chrome (Linux)");
+        let iq = build_iq("1", "Linux");
         let reg = iq
             .get_optional_child_by_tag(&["link_code_companion_reg"])
             .unwrap();
         assert_eq!(child_bytes(reg, "companion_platform_id"), b"1");
         assert_eq!(
             child_bytes(reg, "companion_platform_display"),
-            b"Chrome (Linux)"
+            b"Linux"
         );
     }
 
@@ -1111,7 +1100,7 @@ mod tests {
         let (pid, pdisp) = resolve_companion_platform(&PairCodeOptions::default(), &props);
         assert_eq!(pid, CompanionWebClientType::Chrome);
         assert_eq!(pid.wire_byte(), b'1');
-        assert_eq!(pdisp, "Chrome (Android)");
+        assert_eq!(pdisp, "Android");
 
         let iq = build_iq(&pid.to_string(), &pdisp);
         let reg = iq
@@ -1120,7 +1109,7 @@ mod tests {
         assert_eq!(child_bytes(reg, "companion_platform_id"), b"1");
         assert_eq!(
             child_bytes(reg, "companion_platform_display"),
-            b"Chrome (Android)"
+            b"Android"
         );
     }
 
@@ -1137,7 +1126,7 @@ mod tests {
         };
         let (pid, pdisp) = resolve_companion_platform(&opts, &props);
         assert_eq!(pid, CompanionWebClientType::Chrome);
-        assert_eq!(pdisp, "Chrome (Android)");
+        assert_eq!(pdisp, "Android");
     }
 
     /// Pair-code and QR share derivation.

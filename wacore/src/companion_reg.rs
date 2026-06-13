@@ -124,20 +124,12 @@ pub fn companion_web_client_type_for_props(props: &wa::DeviceProps) -> Companion
 }
 
 /// `companion_platform_display` body. Server validates only length
-/// 1..=100; there is no browser whitelist. Web variants emit
-/// `<Browser> (<OS>)`, mirroring `WAWebAltDeviceLinkingIq`; Android
-/// variants emit `Android (<OS>)`, matching the official Android client.
-/// Empty OS substitutes `Linux`.
-pub fn companion_platform_display(ct: CompanionWebClientType, os: &str) -> String {
-    use CompanionWebClientType as C;
+/// 1..=100; there is no browser whitelist.
+/// Returns just the OS string so device name in Linked
+/// Devices shows only the configured `WA_DEVICE_OS` value.
+pub fn companion_platform_display(_ct: CompanionWebClientType, os: &str) -> String {
     let os = os.trim();
-    let os = if os.is_empty() { "Linux" } else { os };
-    match ct {
-        C::AndroidPhone | C::AndroidTablet | C::AndroidAmbiguous => {
-            format!("Android ({os})")
-        }
-        _ => format!("{} ({})", companion_browser_name(ct), os),
-    }
+    if os.is_empty() { "Linux".to_string() } else { os.to_string() }
 }
 
 #[cfg(test)]
@@ -321,14 +313,14 @@ mod tests {
     }
 
     #[test]
-    fn platform_display_always_browser_paren_os() {
+    fn platform_display_returns_os() {
         assert_eq!(
             companion_platform_display(CompanionWebClientType::Chrome, "Linux"),
-            "Chrome (Linux)"
+            "Linux"
         );
         assert_eq!(
             companion_platform_display(CompanionWebClientType::Firefox, "Mac"),
-            "Firefox (Mac)"
+            "Mac"
         );
     }
 
@@ -336,23 +328,23 @@ mod tests {
     fn platform_display_empty_os_defaults_to_linux() {
         assert_eq!(
             companion_platform_display(CompanionWebClientType::Chrome, ""),
-            "Chrome (Linux)"
+            "Linux"
         );
         assert_eq!(
             companion_platform_display(CompanionWebClientType::Chrome, "   "),
-            "Chrome (Linux)"
+            "Linux"
         );
     }
 
     #[test]
-    fn platform_display_non_browser_uses_chrome() {
+    fn platform_display_uses_os_regardless_of_type() {
         assert_eq!(
             companion_platform_display(CompanionWebClientType::OtherWebClient, "Android"),
-            "Chrome (Android)"
+            "Android"
         );
         assert_eq!(
             companion_platform_display(CompanionWebClientType::Electron, "Mac"),
-            "Chrome (Mac)"
+            "Mac"
         );
     }
 }
